@@ -27,7 +27,7 @@
       border-radius: 18px; padding: 24px 20px;
       text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
     }
-    .badge { font-size: 42px; margin-bottom: 6px; }
+    .badge { font-size: 42px; margin-bottom: 6px; font-weight: 900; color: #ffbe4f; }
     h1 { margin: 0 0 8px; font-size: 24px; color: #ffbe4f; }
     p.desc { margin: 0 0 16px; font-size: 14px; line-height: 1.65; color: #e5d6bf; }
     .rules {
@@ -137,7 +137,7 @@
         • <b>التحالف:</b> اقترب من الضباع البرية (نقاط خضراء في الخريطة المصغرة) واضغط «عض / تحالف».<br />
         • <b>التحكم:</b> عصا اللمس للموبايل، أو WASD / الأسهم + Space للكمبيوتر.
       </div>
-      <button id="startBtn" type="button">ابدأ الرحلة</button>
+      <button id="startBtn" type="button" onclick="window.startGame && window.startGame()">ابدأ الرحلة</button>
     </div>
   </div>
 
@@ -146,7 +146,6 @@
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
       const overlay = document.getElementById('overlay');
-      const startBtn = document.getElementById('startBtn');
       const hud = document.getElementById('hud');
       const touchControls = document.getElementById('touchControls');
       const storyEl = document.getElementById('story');
@@ -156,7 +155,6 @@
 
       let audioCtx = null;
       let started = false;
-      let rafId = null;
       let lastTime = 0;
       let storyTimer = null;
 
@@ -258,7 +256,6 @@
         p.atkCd = 0.45;
         beep(240, 0.08);
 
-        // تحالف مع ضبع بري قريب
         for (let i = state.wildHyenas.length - 1; i >= 0; i--) {
           const w = state.wildHyenas[i];
           if (Math.hypot(w.x - p.x, w.y - p.y) < 95) {
@@ -339,7 +336,6 @@
         if (p.hunger <= 0) p.hp -= 6 * dt;
         if (p.atkCd > 0) p.atkCd -= dt;
 
-        // حركة القطيع
         state.pack.forEach((m, idx) => {
           const ang = (idx / Math.max(1, state.pack.length)) * Math.PI * 2;
           const tx = p.x + Math.cos(ang) * 58;
@@ -348,7 +344,6 @@
           m.y += (ty - m.y) * Math.min(1, dt * 4.2);
         });
 
-        // حركة الفرائس
         state.prey.forEach(pr => {
           const d = Math.hypot(pr.x - p.x, pr.y - p.y);
           if (d < 210) pr.angle = Math.atan2(pr.y - p.y, pr.x - p.x);
@@ -358,7 +353,6 @@
           pr.y = Math.max(40, Math.min(WORLD - 40, pr.y + Math.sin(pr.angle) * sp * dt));
         });
 
-        // حركة الأسود
         state.lions.forEach(l => {
           const d = Math.hypot(p.x - l.x, p.y - l.y);
           if (d < 440) {
@@ -380,7 +374,6 @@
           showStory('أصبت بشدة، لكنك نجوت لتبدأ من جديد.');
         }
 
-        // تحديث HUD
         document.getElementById('hpBar').style.width = `${(p.hp / p.maxHp) * 100}%`;
         document.getElementById('hgBar').style.width = `${p.hunger}%`;
         document.getElementById('enBar').style.width = `${p.energy}%`;
@@ -402,13 +395,11 @@
         ctx.save();
         ctx.translate(-camX, -camY);
 
-        // بركة المياه
         ctx.fillStyle = '#2563eb';
         ctx.beginPath();
         ctx.arc(state.pond.x, state.pond.y, state.pond.r, 0, Math.PI * 2);
         ctx.fill();
 
-        // الأشجار
         ctx.fillStyle = '#3f6212';
         state.trees.forEach(t => {
           ctx.beginPath();
@@ -416,7 +407,6 @@
           ctx.fill();
         });
 
-        // الضباع البرية للتحالف
         state.wildHyenas.forEach(w => {
           ctx.fillStyle = '#4ade80';
           ctx.beginPath();
@@ -424,7 +414,6 @@
           ctx.fill();
         });
 
-        // الفرائس
         state.prey.forEach(pr => {
           ctx.fillStyle = pr.type === 'deer' ? '#d97706' : '#fef3c7';
           ctx.beginPath();
@@ -432,7 +421,6 @@
           ctx.fill();
         });
 
-        // القطيع
         ctx.fillStyle = '#a16207';
         state.pack.forEach(m => {
           ctx.beginPath();
@@ -440,7 +428,6 @@
           ctx.fill();
         });
 
-        // الأسود
         ctx.fillStyle = '#7c2d12';
         state.lions.forEach(l => {
           ctx.beginPath();
@@ -448,7 +435,6 @@
           ctx.fill();
         });
 
-        // اللاعب
         ctx.fillStyle = '#facc15';
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -456,7 +442,6 @@
 
         ctx.restore();
 
-        // خريطة مصغرة
         const mm = 112;
         const mx = canvas.width - mm - 12;
         const my = canvas.height - mm - 12;
@@ -477,10 +462,10 @@
         lastTime = ts;
         update(dt);
         draw();
-        rafId = requestAnimationFrame(loop);
+        requestAnimationFrame(loop);
       }
 
-      function startGame() {
+      window.startGame = function () {
         if (started) return;
         started = true;
         resize();
@@ -491,23 +476,18 @@
         beep(420, 0.12);
         showStory('أنت الآن ضبع وحيد. ابحث عن فرائس أو تحالف مع ضبع بري.');
         lastTime = performance.now();
-        rafId = requestAnimationFrame(loop);
-      }
+        requestAnimationFrame(loop);
+      };
 
-      ['click', 'pointerup'].forEach(ev => {
-        startBtn.addEventListener(ev, (e) => {
-          e.preventDefault();
-          startGame();
-        }, { passive: false });
+      document.getElementById('btnAttack').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        performAction();
       });
-
-      document.getElementById('btnAttack').addEventListener('pointerdown', (e) => { e.preventDefault(); performAction(); });
       const sprintBtn = document.getElementById('btnSprint');
       sprintBtn.addEventListener('pointerdown', () => { input.sprint = true; });
       sprintBtn.addEventListener('pointerup', () => { input.sprint = false; });
       sprintBtn.addEventListener('pointercancel', () => { input.sprint = false; });
 
-      // عصا تحكم الموبايل
       const joyZone = document.getElementById('joyZone');
       const joyKnob = document.getElementById('joyKnob');
       let joyActive = false;
@@ -527,11 +507,28 @@
         input.joyY = dy / maxR;
       }
 
-      joyZone.addEventListener('pointerdown', (e) => { joyActive = true; joyZone.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY); });
+      joyZone.addEventListener('pointerdown', (e) => {
+        joyActive = true;
+        joyZone.setPointerCapture(e.pointerId);
+        updateJoy(e.clientX, e.clientY);
+      });
       joyZone.addEventListener('pointermove', (e) => { if (joyActive) updateJoy(e.clientX, e.clientY); });
-      joyZone.addEventListener('pointerup', () => { joyActive = false; joyKnob.style.left = '34px'; joyKnob.style.top = '34px'; input.joyX = 0; input.joyY = 0; });
+      joyZone.addEventListener('pointerup', () => {
+        joyActive = false;
+        joyKnob.style.left = '34px';
+        joyKnob.style.top = '34px';
+        input.joyX = 0;
+        input.joyY = 0;
+      });
 
       window.addEventListener('keydown', (e) => {
         input.keys[e.code] = true;
         if (e.code === 'Space' && started) { e.preventDefault(); performAction(); }
       });
+      window.addEventListener('keyup', (e) => { input.keys[e.code] = false; });
+      window.addEventListener('resize', resize);
+      resize();
+    })();
+  </script>
+</body>
+</html>
