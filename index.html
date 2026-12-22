@@ -1,616 +1,537 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>حياة الضبع: ملك السافانا</title>
-    <!-- خط عربي أنيق -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            user-select: none;
-            -webkit-user-select: none;
-            touch-action: none;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>حياة الضبع: ملك السافانا</title>
+  <style>
+    * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #140f09; color: #f7efe2;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      touch-action: none;
+    }
+    canvas { display: block; width: 100vw; height: 100vh; }
 
-        body {
-            font-family: 'Cairo', sans-serif;
-            background-color: #1e1810;
-            color: #fff;
-            overflow: hidden;
-            width: 100vw;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
+    #overlay {
+      position: fixed; inset: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(35,24,12,0.88), rgba(10,7,4,0.96));
+    }
+    .card {
+      width: 100%; max-width: 460px;
+      background: rgba(28, 19, 11, 0.96);
+      border: 1px solid rgba(245, 166, 35, 0.35);
+      border-radius: 18px; padding: 24px 20px;
+      text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .badge { font-size: 42px; margin-bottom: 6px; }
+    h1 { margin: 0 0 8px; font-size: 24px; color: #ffbe4f; }
+    p.desc { margin: 0 0 16px; font-size: 14px; line-height: 1.65; color: #e5d6bf; }
+    .rules {
+      text-align: right; font-size: 12.5px; line-height: 1.7;
+      background: rgba(0,0,0,0.3); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 18px; color: #d8c6ab;
+    }
+    #startBtn {
+      width: 100%; padding: 14px 18px; border: 0; border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #140d05; font-size: 17px; font-weight: 800; cursor: pointer;
+    }
+    #startBtn:active { transform: scale(0.98); }
 
-        #game-container {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background: #2b2114;
-        }
+    #hud {
+      position: fixed; top: 10px; right: 10px; left: 10px; z-index: 10;
+      display: none; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; gap: 10px;
+    }
+    .bars {
+      background: rgba(18, 12, 7, 0.78); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px; padding: 10px 12px; min-width: 185px;
+    }
+    .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 11.5px; }
+    .bar-row:last-child { margin-bottom: 0; }
+    .bar-row span { width: 46px; }
+    .track { flex: 1; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.14); overflow: hidden; }
+    .fill { height: 100%; width: 100%; transition: width 0.12s linear; }
+    .hp { background: #ef4444; }
+    .hg { background: #f59e0b; }
+    .en { background: #38bdf8; }
+    .xp { background: #a3e635; }
 
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-            cursor: crosshair;
-        }
+    .stats {
+      background: rgba(18, 12, 7, 0.78); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px; padding: 8px 12px; font-size: 12px; text-align: left;
+      line-height: 1.6;
+    }
 
-        /* واجهة المستخدم العلوية (HUD) */
-        #hud {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            left: 12px;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 10px;
-            pointer-events: none;
-            z-index: 10;
-        }
+    #story {
+      position: fixed; bottom: 155px; left: 50%; transform: translateX(-50%);
+      z-index: 12; max-width: 90%; padding: 8px 14px; border-radius: 999px;
+      background: rgba(15, 10, 5, 0.85); border: 1px solid rgba(245,158,11,0.45);
+      color: #fde68a; font-size: 12.5px; display: none; pointer-events: none;
+      text-align: center;
+    }
 
-        .hud-panel {
-            background: rgba(28, 20, 12, 0.78);
-            backdrop-filter: blur(6px);
-            border: 1px solid rgba(217, 169, 89, 0.35);
-            border-radius: 14px;
-            padding: 10px 14px;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            min-width: 200px;
-        }
-
-        .stat-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            font-weight: 700;
-        }
-
-        .stat-label {
-            width: 58px;
-            color: #f4e4c1;
-            white-space: nowrap;
-        }
-
-        .bar-bg {
-            flex: 1;
-            height: 11px;
-            background: rgba(0, 0, 0, 0.55);
-            border-radius: 6px;
-            overflow: hidden;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-        }
-
-        .bar-fill {
-            height: 100%;
-            border-radius: 6px;
-            transition: width 0.15s ease-out;
-        }
-
-        #hp-bar { background: linear-gradient(90deg, #dc2626, #ef4444); width: 100%; }
-        #hunger-bar { background: linear-gradient(90deg, #ea580c, #f97316); width: 100%; }
-        #stamina-bar { background: linear-gradient(90deg, #ca8a04, #eab308); width: 100%; }
-        #xp-bar { background: linear-gradient(90deg, #7c3aed, #a855f7); width: 0%; }
-
-        .hud-badges {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            align-items: center;
-            pointer-events: auto;
-        }
-
-        .badge {
-            background: rgba(28, 20, 12, 0.82);
-            backdrop-filter: blur(6px);
-            border: 1px solid rgba(217, 169, 89, 0.45);
-            border-radius: 12px;
-            padding: 7px 12px;
-            font-size: 13px;
-            font-weight: 700;
-            color: #fde68a;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-        }
-
-        .icon-btn {
-            background: rgba(28, 20, 12, 0.85);
-            border: 1px solid rgba(217, 169, 89, 0.5);
-            border-radius: 12px;
-            color: #fde68a;
-            width: 38px;
-            height: 38px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 18px;
-            cursor: pointer;
-            transition: transform 0.15s, background 0.15s;
-        }
-
-        .icon-btn:hover {
-            background: rgba(58, 40, 22, 0.95);
-            transform: scale(1.06);
-        }
-
-        /* إشعارات القصة */
-        #story-toast {
-            position: absolute;
-            bottom: 95px;
-            left: 50%;
-            transform: translateX(-50%) translateY(30px);
-            background: linear-gradient(135deg, rgba(42, 28, 14, 0.94), rgba(22, 15, 8, 0.96));
-            border: 2px solid #d9a959;
-            border-radius: 16px;
-            padding: 14px 24px;
-            max-width: 90%;
-            width: 480px;
-            text-align: center;
-            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
-            opacity: 0;
-            pointer-events: none;
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            z-index: 20;
-        }
-
-        #story-toast.show {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-        }
-
-        #story-title {
-            font-size: 14px;
-            font-weight: 900;
-            color: #fbbf24;
-            margin-bottom: 4px;
-        }
-
-        #story-text {
-            font-size: 15px;
-            line-height: 1.5;
-            color: #fef3c7;
-        }
-
-        /* شاشات البداية والنهاية */
-        .overlay-screen {
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at center, rgba(48, 34, 16, 0.82), rgba(14, 10, 6, 0.95));
-            backdrop-filter: blur(8px);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            text-align: center;
-            padding: 24px;
-            z-index: 30;
-            transition: opacity 0.4s ease;
-        }
-
-        .overlay-screen.hidden {
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .title-emoji {
-            font-size: 64px;
-            margin-bottom: 8px;
-            filter: drop-shadow(0 6px 14px rgba(0,0,0,0.6));
-            animation: floatAnim 2.8s ease-in-out infinite;
-        }
-
-        @keyframes floatAnim {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-10px); }
-        }
-
-        h1 {
-            font-size: clamp(28px, 6vw, 48px);
-            font-weight: 900;
-            color: #fbbf24;
-            text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
-            margin-bottom: 10px;
-        }
-
-        .subtitle {
-            font-size: clamp(14px, 3vw, 18px);
-            color: #fde68a;
-            max-width: 560px;
-            line-height: 1.7;
-            margin-bottom: 24px;
-        }
-
-        .controls-box {
-            background: rgba(0, 0, 0, 0.42);
-            border: 1px solid rgba(217, 169, 89, 0.35);
-            border-radius: 14px;
-            padding: 14px 22px;
-            margin-bottom: 26px;
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 16px;
-            font-size: 14px;
-            color: #f3e8d2;
-        }
-
-        .control-item span {
-            color: #fbbf24;
-            font-weight: 700;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #d97706, #b45309);
-            color: #fff;
-            border: 2px solid #fcd34d;
-            border-radius: 14px;
-            padding: 14px 40px;
-            font-family: 'Cairo', sans-serif;
-            font-size: 20px;
-            font-weight: 900;
-            cursor: pointer;
-            box-shadow: 0 8px 25px rgba(217, 119, 6, 0.45);
-            transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px) scale(1.03);
-            box-shadow: 0 12px 30px rgba(217, 119, 6, 0.6);
-            background: linear-gradient(135deg, #f59e0b, #d97706);
-        }
-
-        .btn-primary:active {
-            transform: translateY(1px) scale(0.98);
-        }
-
-        .btn-secondary {
-            background: rgba(255, 255, 255, 0.12);
-            color: #fef3c7;
-            border: 1px solid rgba(252, 211, 77, 0.5);
-            border-radius: 12px;
-            padding: 12px 28px;
-            font-family: 'Cairo', sans-serif;
-            font-size: 16px;
-            font-weight: 700;
-            cursor: pointer;
-            margin-top: 12px;
-            transition: background 0.15s;
-        }
-
-        .btn-secondary:hover {
-            background: rgba(255, 255, 255, 0.22);
-        }
-
-        .stats-summary {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-            margin-bottom: 26px;
-            width: 100%;
-            max-width: 440px;
-        }
-
-        .summary-card {
-            background: rgba(0, 0, 0, 0.48);
-            border: 1px solid rgba(217, 169, 89, 0.35);
-            border-radius: 12px;
-            padding: 12px 8px;
-        }
-
-        .summary-val {
-            font-size: 24px;
-            font-weight: 900;
-            color: #fbbf24;
-        }
-
-        .summary-label {
-            font-size: 12px;
-            color: #e5d5b7;
-        }
-
-        /* تحكم اللمس للموبايل */
-        #mobile-controls {
-            position: absolute;
-            bottom: 18px;
-            left: 18px;
-            right: 18px;
-            display: none;
-            justify-content: space-between;
-            align-items: flex-end;
-            pointer-events: none;
-            z-index: 15;
-        }
-
-        @media (pointer: coarse), (max-width: 768px) {
-            #mobile-controls {
-                display: flex;
-            }
-            .hud-panel {
-                min-width: 165px;
-                padding: 8px 10px;
-            }
-            .stat-row {
-                font-size: 11px;
-            }
-            .stat-label {
-                width: 46px;
-            }
-        }
-
-        #joystick-zone {
-            width: 120px;
-            height: 120px;
-            background: rgba(255, 255, 255, 0.1);
-            border: 2px solid rgba(252, 211, 77, 0.35);
-            border-radius: 50%;
-            position: relative;
-            pointer-events: auto;
-            backdrop-filter: blur(4px);
-        }
-
-        #joystick-knob {
-            width: 50px;
-            height: 50px;
-            background: radial-gradient(circle, #fbbf24, #b45309);
-            border: 2px solid #fef3c7;
-            border-radius: 50%;
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-        }
-
-        #attack-btn {
-            width: 84px;
-            height: 84px;
-            border-radius: 50%;
-            background: radial-gradient(circle, #ef4444, #991b1b);
-            border: 3px solid #fca5a5;
-            color: #fff;
-            font-family: 'Cairo', sans-serif;
-            font-size: 15px;
-            font-weight: 900;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            pointer-events: auto;
-            box-shadow: 0 6px 20px rgba(220, 38, 38, 0.5);
-        }
-
-        #attack-btn:active {
-            transform: scale(0.92);
-        }
-
-        /* مؤشر الاختباء بين الأشجار */
-        #stealth-indicator {
-            position: absolute;
-            top: 130px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(22, 101, 52, 0.85);
-            border: 1px solid #86efac;
-            color: #dcfce7;
-            padding: 4px 14px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 700;
-            opacity: 0;
-            transition: opacity 0.25s;
-            pointer-events: none;
-            z-index: 12;
-        }
-
-        #stealth-indicator.active {
-            opacity: 1;
-        }
-
-        /* الخريطة المصغرة (Mini-map) */
-        #minimap-container {
-            position: absolute;
-            bottom: 14px;
-            right: 14px;
-            width: 146px;
-            height: 146px;
-            background: rgba(24, 17, 10, 0.85);
-            border: 2px solid rgba(217, 169, 89, 0.65);
-            border-radius: 14px;
-            overflow: hidden;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
-            z-index: 12;
-            pointer-events: none;
-        }
-
-        #minimap {
-            width: 100%;
-            height: 100%;
-            display: block;
-        }
-
-        @media (pointer: coarse), (max-width: 768px) {
-            #minimap-container {
-                top: 128px;
-                right: 12px;
-                bottom: auto;
-                width: 104px;
-                height: 104px;
-            }
-        }
-    </style>
+    #touchControls {
+      position: fixed; bottom: 16px; left: 16px; right: 16px; z-index: 15;
+      display: none; justify-content: space-between; align-items: flex-end;
+      pointer-events: none;
+    }
+    #joyZone {
+      width: 112px; height: 112px; border-radius: 50%;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+      position: relative; pointer-events: auto;
+    }
+    #joyKnob {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(245,158,11,0.75); position: absolute;
+      left: 34px; top: 34px;
+    }
+    .actions { display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
+    .act-btn {
+      padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(28,19,11,0.88); color: #fff; font-weight: 700; font-size: 13px;
+    }
+    .act-btn:active { background: #d97706; color: #140d05; }
+  </style>
 </head>
 <body>
-    <div id="game-container">
-        <canvas id="gameCanvas"></canvas>
+  <canvas id="gameCanvas"></canvas>
 
-        <!-- الخريطة المصغرة -->
-        <div id="minimap-container">
-            <canvas id="minimap" width="146" height="146"></canvas>
-        </div>
-
-        <!-- واجهة المعلومات العلوية -->
-        <div id="hud">
-            <div class="hud-panel">
-                <div class="stat-row">
-                    <span class="stat-label">❤️ الصحة</span>
-                    <div class="bar-bg"><div id="hp-bar" class="bar-fill"></div></div>
-                </div>
-                <div class="stat-row">
-                    <span class="stat-label">🍖 الجوع</span>
-                    <div class="bar-bg"><div id="hunger-bar" class="bar-fill"></div></div>
-                </div>
-                <div class="stat-row">
-                    <span class="stat-label">⚡ الطاقة</span>
-                    <div class="bar-bg"><div id="stamina-bar" class="bar-fill"></div></div>
-                </div>
-                <div class="stat-row">
-                    <span class="stat-label">👑 السيطرة</span>
-                    <div class="bar-bg"><div id="xp-bar" class="bar-fill"></div></div>
-                </div>
-            </div>
-
-            <div class="hud-badges">
-                <div class="badge">⭐ المستوى: <span id="level-val">1</span></div>
-                <div class="badge">🐺 القطيع: <span id="pack-val">1</span>/<span id="pack-max-val">1</span></div>
-                <div class="badge">🦁 الأسود المهزومة: <span id="lions-val">0</span>/2</div>
-                <button id="mute-btn" class="icon-btn" title="كتم/تشغيل الصوت">🔊</button>
-            </div>
-        </div>
-
-        <div id="stealth-indicator">🌿 مختبئ بين الأشجار (صعب اكتشافك)</div>
-
-        <!-- رسائل القصة -->
-        <div id="story-toast">
-            <div id="story-title">بداية الرحلة</div>
-            <div id="story-text">أنت ضبع شاب وحيد في السافانا...</div>
-        </div>
-
-        <!-- أزرار اللمس للموبايل -->
-        <div id="mobile-controls">
-            <div id="joystick-zone">
-                <div id="joystick-knob"></div>
-            </div>
-            <button id="attack-btn">
-                <span>💥</span>
-                <span>عضة / اندفاع</span>
-            </button>
-        </div>
-
-        <!-- شاشة البداية -->
-        <div id="start-screen" class="overlay-screen">
-            <div class="title-emoji">🐺</div>
-            <h1>حياة الضبع: ملك السافانا</h1>
-            <p class="subtitle">
-                ابدأ كضبع شاب وحيد في السافانا الأفريقية القاسية. ابحث عن بقايا الطعام وصطد الأرانب، واهرب من الأسود المفترسة... ومع كل ترقية ستبني قطيعك الخاص لتتحدى الأسود وتسيطر على الغابة!
-            </p>
-            <div class="controls-box">
-                <div class="control-item"><span>الحركة:</span> الأسهم / WASD (Shift للجري السريع)</div>
-                <div class="control-item"><span>العضة / التحالف:</span> Space / E / نقر بالماوس</div>
-                <div class="control-item"><span>الاختباء:</span> تحت أشجار الأكاسيا</div>
-            </div>
-            <button id="start-btn" class="btn-primary">ابدأ الرحلة</button>
-        </div>
-
-        <!-- شاشة الخسارة -->
-        <div id="gameover-screen" class="overlay-screen hidden">
-            <div class="title-emoji">💀</div>
-            <h1>انتهت رحلتك في السافانا</h1>
-            <p class="subtitle">السافانا لا ترحم، لكن كل محاولة تجعلك أذكى وأقوى!</p>
-            <div class="stats-summary">
-                <div class="summary-card">
-                    <div id="go-time" class="summary-val">0:00</div>
-                    <div class="summary-label">وقت البقاء</div>
-                </div>
-                <div class="summary-card">
-                    <div id="go-kills" class="summary-val">0</div>
-                    <div class="summary-label">الفرائس المصطادة</div>
-                </div>
-                <div class="summary-card">
-                    <div id="go-pack" class="summary-val">1</div>
-                    <div class="summary-label">حجم القطيع</div>
-                </div>
-            </div>
-            <button id="restart-btn" class="btn-primary">حاول مرة أخرى</button>
-        </div>
-
-        <!-- شاشة الفوز والسيطرة -->
-        <div id="victory-screen" class="overlay-screen hidden">
-            <div class="title-emoji">👑</div>
-            <h1>سيطرت على السافانا!</h1>
-            <p class="subtitle">
-                بفضل ذكائك وقوة قطيعك المتكامل، تمكنت من هزيمة الأسود وفرض سيطرتك على السافانا بالكامل!
-            </p>
-            <div class="stats-summary">
-                <div class="summary-card">
-                    <div id="vic-time" class="summary-val">0:00</div>
-                    <div class="summary-label">وقت البقاء</div>
-                </div>
-                <div class="summary-card">
-                    <div id="vic-kills" class="summary-val">0</div>
-                    <div class="summary-label">الفرائس المصطادة</div>
-                </div>
-                <div class="summary-card">
-                    <div id="vic-pack" class="summary-val">6</div>
-                    <div class="summary-label">حجم القطيع</div>
-                </div>
-            </div>
-            <button id="continue-btn" class="btn-primary">استمر في اللعب اللانهائي</button>
-            <button id="vic-restart-btn" class="btn-secondary">ابدأ رحلة جديدة</button>
-        </div>
+  <div id="hud">
+    <div class="bars">
+      <div class="bar-row"><span>الصحة</span><div class="track"><div id="hpBar" class="fill hp"></div></div></div>
+      <div class="bar-row"><span>الجوع</span><div class="track"><div id="hgBar" class="fill hg"></div></div></div>
+      <div class="bar-row"><span>الطاقة</span><div class="track"><div id="enBar" class="fill en"></div></div></div>
+      <div class="bar-row"><span>السيطرة</span><div class="track"><div id="xpBar" class="fill xp"></div></div></div>
     </div>
+    <div class="stats" id="statsBox">
+      المستوى: 1<br />
+      القطيع: 1<br />
+      الفرائس: 0
+    </div>
+  </div>
 
-    <script>
-        /* =========================================================
-           1. نظام الصوت الاصطناعي (Web Audio API)
-           ========================================================= */
-        class SoundFX {
-            constructor() {
-                this.ctx = null;
-                this.muted = false;
+  <div id="story"></div>
+
+  <div id="touchControls">
+    <div id="joyZone"><div id="joyKnob"></div></div>
+    <div class="actions">
+      <button class="act-btn" id="btnAttack" type="button">عض / تحالف</button>
+      <button class="act-btn" id="btnSprint" type="button">ركض سريع</button>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div class="card">
+      <div class="badge">HY</div>
+      <h1>حياة الضبع: ملك السافانا</h1>
+      <p class="desc">
+        ابدأ كضبع وحيد في السافانا. اصطد الأرانب والغزلان، اهرب من الأسود في البداية، واستكشف الجحور للتحالف مع ضباع برية وبناء قطيعك.
+      </p>
+      <div class="rules">
+        • <b>الترقية بطيئة:</b> اجمع نقاط السيطرة لتكبر وتقوى.<br />
+        • <b>التحالف:</b> اقترب من الضباع البرية (نقاط خضراء في الخريطة المصغرة) واضغط «عض / تحالف».<br />
+        • <b>التحكم:</b> عصا اللمس للموبايل، أو WASD / الأسهم + Space للكمبيوتر.
+      </div>
+      <button id="startBtn" type="button">ابدأ الرحلة</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const overlay = document.getElementById('overlay');
+      const startBtn = document.getElementById('startBtn');
+      const hud = document.getElementById('hud');
+      const touchControls = document.getElementById('touchControls');
+      const storyEl = document.getElementById('story');
+
+      const WORLD = 2400;
+      const LEVEL_XP = [0, 260, 620, 1150, 1850, 2800];
+
+      let audioCtx = null;
+      let started = false;
+      let rafId = null;
+      let lastTime = 0;
+      let storyTimer = null;
+
+      function beep(freq, dur) {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.frequency.value = freq;
+          gain.gain.value = 0.04;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (_) {}
+      }
+
+      function showStory(text) {
+        storyEl.textContent = text;
+        storyEl.style.display = 'block';
+        clearTimeout(storyTimer);
+        storyTimer = setTimeout(() => { storyEl.style.display = 'none'; }, 3400);
+      }
+
+      const state = {
+        kills: 0,
+        player: null,
+        pack: [],
+        wildHyenas: [],
+        prey: [],
+        lions: [],
+        trees: [],
+        pond: { x: 1200, y: 1200, r: 170 }
+      };
+
+      const input = { keys: {}, joyX: 0, joyY: 0, sprint: false };
+
+      function rand(min, max) { return Math.random() * (max - min) + min; }
+
+      function initWorld() {
+        state.kills = 0;
+        state.player = {
+          x: 700, y: 1700, vx: 0, vy: 0, r: 17,
+          hp: 100, maxHp: 100, hunger: 85, energy: 100,
+          xp: 0, level: 1, atkCd: 0
+        };
+        state.pack = [];
+        state.wildHyenas = [];
+        state.prey = [];
+        state.lions = [];
+        state.trees = [];
+
+        for (let i = 0; i < 45; i++) {
+          state.trees.push({ x: rand(120, WORLD - 120), y: rand(120, WORLD - 120), r: rand(26, 48) });
+        }
+        for (let i = 0; i < 8; i++) {
+          state.wildHyenas.push({ x: rand(250, WORLD - 250), y: rand(250, WORLD - 250), r: 15, hp: 70, angle: rand(0, Math.PI * 2) });
+        }
+        for (let i = 0; i < 24; i++) {
+          const isDeer = i % 3 === 0;
+          state.prey.push({
+            x: rand(150, WORLD - 150), y: rand(150, WORLD - 150),
+            r: isDeer ? 16 : 10, hp: isDeer ? 55 : 22,
+            type: isDeer ? 'deer' : 'rabbit', angle: rand(0, Math.PI * 2)
+          });
+        }
+        for (let i = 0; i < 5; i++) {
+          state.lions.push({
+            x: rand(1200, WORLD - 250), y: rand(250, 1400),
+            r: 25, hp: 220, maxHp: 220, atkCd: 0
+          });
+        }
+      }
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function getLevel() {
+        let lvl = 1;
+        for (let i = LEVEL_XP.length - 1; i >= 1; i--) {
+          if (state.player.xp >= LEVEL_XP[i]) { lvl = i; break; }
+        }
+        if (lvl > state.player.level) {
+          state.player.level = lvl;
+          state.player.maxHp += 25;
+          state.player.hp = state.player.maxHp;
+          state.player.r += 2.5;
+          beep(520, 0.18);
+          showStory(`ترقيت إلى المستوى ${lvl}! قوتك وحجمك في ازدياد.`);
+        }
+      }
+
+      function performAction() {
+        const p = state.player;
+        if (!p || p.atkCd > 0) return;
+        p.atkCd = 0.45;
+        beep(240, 0.08);
+
+        // تحالف مع ضبع بري قريب
+        for (let i = state.wildHyenas.length - 1; i >= 0; i--) {
+          const w = state.wildHyenas[i];
+          if (Math.hypot(w.x - p.x, w.y - p.y) < 95) {
+            if (state.pack.length < p.level + 3) {
+              state.wildHyenas.splice(i, 1);
+              state.pack.push({ x: w.x, y: w.y, r: 14, hp: 90, atkCd: 0 });
+              p.xp += 55;
+              beep(640, 0.14);
+              showStory(`تحالفت مع ضبع جديد! عدد قطيعك الآن: ${state.pack.length + 1}`);
+              getLevel();
+              return;
+            } else {
+              showStory('ارفع مستواك لضم المزيد من الضباع إلى قطيعك.');
             }
-            init() {
-                if (!this.ctx) {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (AudioCtx) this.ctx = new AudioCtx();
-                }
-                if (this.ctx && this.ctx.state === 'suspended') {
-                    this.ctx.resume();
-                }
+          }
+        }
+
+        const dmg = 24 + p.level * 10 + state.pack.length * 4;
+        for (let i = state.prey.length - 1; i >= 0; i--) {
+          const pr = state.prey[i];
+          if (Math.hypot(pr.x - p.x, pr.y - p.y) < 75) {
+            pr.hp -= dmg;
+            if (pr.hp <= 0) {
+              state.kills++;
+              p.hunger = Math.min(100, p.hunger + (pr.type === 'deer' ? 42 : 24));
+              p.hp = Math.min(p.maxHp, p.hp + 12);
+              p.xp += pr.type === 'deer' ? 95 : 42;
+              state.prey.splice(i, 1);
+              state.prey.push({
+                x: rand(150, WORLD - 150), y: rand(150, WORLD - 150),
+                r: Math.random() < 0.35 ? 16 : 10, hp: 35,
+                type: Math.random() < 0.35 ? 'deer' : 'rabbit', angle: rand(0, Math.PI * 2)
+              });
+              showStory(`اصطدت ${pr.type === 'deer' ? 'غزالاً' : 'أرنباً'}!`);
+              getLevel();
             }
-            toggleMute() {
-                this.muted = !this.muted;
-                return this.muted;
+          }
+        }
+
+        for (let i = state.lions.length - 1; i >= 0; i--) {
+          const l = state.lions[i];
+          if (Math.hypot(l.x - p.x, l.y - p.y) < 88) {
+            l.hp -= dmg;
+            if (l.hp <= 0) {
+              p.xp += 320;
+              state.kills++;
+              state.lions.splice(i, 1);
+              showStory('أسقطت أسداً! السافانا بدأت تخشى قطيعك.');
+              getLevel();
             }
-            playBite() {
-                if (this.muted || !this.ctx) return;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(190, this.ctx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(55, this.ctx.currentTime + 0.12);
-                gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.12);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start();
-                osc.stop(this.ctx.currentTime + 0.12);
+          }
+        }
+      }
+
+      function update(dt) {
+        const p = state.player;
+        if (!p) return;
+
+        let dx = input.joyX;
+        let dy = input.joyY;
+        if (input.keys['ArrowLeft'] || input.keys['KeyA']) dx -= 1;
+        if (input.keys['ArrowRight'] || input.keys['KeyD']) dx += 1;
+        if (input.keys['ArrowUp'] || input.keys['KeyW']) dy -= 1;
+        if (input.keys['ArrowDown'] || input.keys['KeyS']) dy += 1;
+        const mag = Math.hypot(dx, dy);
+        if (mag > 1) { dx /= mag; dy /= mag; }
+
+        const sprinting = (input.sprint || input.keys['ShiftLeft'] || input.keys['ShiftRight']) && p.energy > 5 && mag > 0.1;
+        const speed = (175 + p.level * 12) * (sprinting ? 1.55 : 1);
+
+        p.x = Math.max(p.r, Math.min(WORLD - p.r, p.x + dx * speed * dt));
+        p.y = Math.max(p.r, Math.min(WORLD - p.r, p.y + dy * speed * dt));
+
+        if (sprinting) p.energy = Math.max(0, p.energy - 26 * dt);
+        else p.energy = Math.min(100, p.energy + 14 * dt);
+
+        p.hunger = Math.max(0, p.hunger - 1.4 * dt);
+        if (p.hunger <= 0) p.hp -= 6 * dt;
+        if (p.atkCd > 0) p.atkCd -= dt;
+
+        // حركة القطيع
+        state.pack.forEach((m, idx) => {
+          const ang = (idx / Math.max(1, state.pack.length)) * Math.PI * 2;
+          const tx = p.x + Math.cos(ang) * 58;
+          const ty = p.y + Math.sin(ang) * 58;
+          m.x += (tx - m.x) * Math.min(1, dt * 4.2);
+          m.y += (ty - m.y) * Math.min(1, dt * 4.2);
+        });
+
+        // حركة الفرائس
+        state.prey.forEach(pr => {
+          const d = Math.hypot(pr.x - p.x, pr.y - p.y);
+          if (d < 210) pr.angle = Math.atan2(pr.y - p.y, pr.x - p.x);
+          else if (Math.random() < 0.02) pr.angle += rand(-1, 1);
+          const sp = pr.type === 'deer' ? 125 : 145;
+          pr.x = Math.max(40, Math.min(WORLD - 40, pr.x + Math.cos(pr.angle) * sp * dt));
+          pr.y = Math.max(40, Math.min(WORLD - 40, pr.y + Math.sin(pr.angle) * sp * dt));
+        });
+
+        // حركة الأسود
+        state.lions.forEach(l => {
+          const d = Math.hypot(p.x - l.x, p.y - l.y);
+          if (d < 440) {
+            const ang = Math.atan2(p.y - l.y, p.x - l.x);
+            const fear = state.pack.length >= 4 && p.level >= 3 ? -1 : 1;
+            l.x += Math.cos(ang) * 128 * fear * dt;
+            l.y += Math.sin(ang) * 128 * fear * dt;
+            if (d < l.r + p.r + 10 && fear === 1) {
+              p.hp -= (22 - Math.min(12, state.pack.length * 2.5)) * dt;
             }
-            playDash() {
-     
+          }
+        });
+
+        if (p.hp <= 0) {
+          p.hp = p.maxHp;
+          p.hunger = 75;
+          p.x = 700;
+          p.y = 1700;
+          showStory('أصبت بشدة، لكنك نجوت لتبدأ من جديد.');
+        }
+
+        // تحديث HUD
+        document.getElementById('hpBar').style.width = `${(p.hp / p.maxHp) * 100}%`;
+        document.getElementById('hgBar').style.width = `${p.hunger}%`;
+        document.getElementById('enBar').style.width = `${p.energy}%`;
+        const nextXp = LEVEL_XP[p.level] || LEVEL_XP[LEVEL_XP.length - 1];
+        document.getElementById('xpBar').style.width = `${Math.min(100, (p.xp / nextXp) * 100)}%`;
+        document.getElementById('statsBox').innerHTML =
+          `المستوى: ${p.level}<br />القطيع: ${state.pack.length + 1}<br />الفرائس: ${state.kills}`;
+      }
+
+      function draw() {
+        const p = state.player;
+        if (!p) return;
+        const camX = p.x - canvas.width / 2;
+        const camY = p.y - canvas.height / 2;
+
+        ctx.fillStyle = '#8b6f3b';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.save();
+        ctx.translate(-camX, -camY);
+
+        // بركة المياه
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.arc(state.pond.x, state.pond.y, state.pond.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // الأشجار
+        ctx.fillStyle = '#3f6212';
+        state.trees.forEach(t => {
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // الضباع البرية للتحالف
+        state.wildHyenas.forEach(w => {
+          ctx.fillStyle = '#4ade80';
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // الفرائس
+        state.prey.forEach(pr => {
+          ctx.fillStyle = pr.type === 'deer' ? '#d97706' : '#fef3c7';
+          ctx.beginPath();
+          ctx.arc(pr.x, pr.y, pr.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // القطيع
+        ctx.fillStyle = '#a16207';
+        state.pack.forEach(m => {
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // الأسود
+        ctx.fillStyle = '#7c2d12';
+        state.lions.forEach(l => {
+          ctx.beginPath();
+          ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // اللاعب
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // خريطة مصغرة
+        const mm = 112;
+        const mx = canvas.width - mm - 12;
+        const my = canvas.height - mm - 12;
+        ctx.fillStyle = 'rgba(15,10,5,0.72)';
+        ctx.fillRect(mx, my, mm, mm);
+        const s = mm / WORLD;
+        ctx.fillStyle = '#4ade80';
+        state.wildHyenas.forEach(w => ctx.fillRect(mx + w.x * s - 2, my + w.y * s - 2, 4, 4));
+        ctx.fillStyle = '#ef4444';
+        state.lions.forEach(l => ctx.fillRect(mx + l.x * s - 2.5, my + l.y * s - 2.5, 5, 5));
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(mx + p.x * s - 3, my + p.y * s - 3, 6, 6);
+      }
+
+      function loop(ts) {
+        if (!started) return;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+        lastTime = ts;
+        update(dt);
+        draw();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function startGame() {
+        if (started) return;
+        started = true;
+        resize();
+        initWorld();
+        overlay.style.display = 'none';
+        hud.style.display = 'flex';
+        touchControls.style.display = 'flex';
+        beep(420, 0.12);
+        showStory('أنت الآن ضبع وحيد. ابحث عن فرائس أو تحالف مع ضبع بري.');
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      ['click', 'pointerup'].forEach(ev => {
+        startBtn.addEventListener(ev, (e) => {
+          e.preventDefault();
+          startGame();
+        }, { passive: false });
+      });
+
+      document.getElementById('btnAttack').addEventListener('pointerdown', (e) => { e.preventDefault(); performAction(); });
+      const sprintBtn = document.getElementById('btnSprint');
+      sprintBtn.addEventListener('pointerdown', () => { input.sprint = true; });
+      sprintBtn.addEventListener('pointerup', () => { input.sprint = false; });
+      sprintBtn.addEventListener('pointercancel', () => { input.sprint = false; });
+
+      // عصا تحكم الموبايل
+      const joyZone = document.getElementById('joyZone');
+      const joyKnob = document.getElementById('joyKnob');
+      let joyActive = false;
+
+      function updateJoy(clientX, clientY) {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const maxR = 34;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+        joyKnob.style.left = `${34 + dx}px`;
+        joyKnob.style.top = `${34 + dy}px`;
+        input.joyX = dx / maxR;
+        input.joyY = dy / maxR;
+      }
+
+      joyZone.addEventListener('pointerdown', (e) => { joyActive = true; joyZone.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY); });
+      joyZone.addEventListener('pointermove', (e) => { if (joyActive) updateJoy(e.clientX, e.clientY); });
+      joyZone.addEventListener('pointerup', () => { joyActive = false; joyKnob.style.left = '34px'; joyKnob.style.top = '34px'; input.joyX = 0; input.joyY = 0; });
+
+      window.addEventListener('keydown', (e) => {
+        input.keys[e.code] = true;
+        if (e.code === 'Space' && started) { e.preventDefault(); performAction(); }
+      });
