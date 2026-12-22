@@ -1,0 +1,617 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>حياة الضبع: ملك السافانا</title>
+    <!-- خط عربي أنيق -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #1e1810;
+            color: #fff;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #2b2114;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* واجهة المستخدم العلوية (HUD) */
+        #hud {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            left: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-panel {
+            background: rgba(28, 20, 12, 0.78);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(217, 169, 89, 0.35);
+            border-radius: 14px;
+            padding: 10px 14px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 200px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            width: 58px;
+            color: #f4e4c1;
+            white-space: nowrap;
+        }
+
+        .bar-bg {
+            flex: 1;
+            height: 11px;
+            background: rgba(0, 0, 0, 0.55);
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.15s ease-out;
+        }
+
+        #hp-bar { background: linear-gradient(90deg, #dc2626, #ef4444); width: 100%; }
+        #hunger-bar { background: linear-gradient(90deg, #ea580c, #f97316); width: 100%; }
+        #stamina-bar { background: linear-gradient(90deg, #ca8a04, #eab308); width: 100%; }
+        #xp-bar { background: linear-gradient(90deg, #7c3aed, #a855f7); width: 0%; }
+
+        .hud-badges {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        .badge {
+            background: rgba(28, 20, 12, 0.82);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(217, 169, 89, 0.45);
+            border-radius: 12px;
+            padding: 7px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fde68a;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .icon-btn {
+            background: rgba(28, 20, 12, 0.85);
+            border: 1px solid rgba(217, 169, 89, 0.5);
+            border-radius: 12px;
+            color: #fde68a;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.15s;
+        }
+
+        .icon-btn:hover {
+            background: rgba(58, 40, 22, 0.95);
+            transform: scale(1.06);
+        }
+
+        /* إشعارات القصة */
+        #story-toast {
+            position: absolute;
+            bottom: 95px;
+            left: 50%;
+            transform: translateX(-50%) translateY(30px);
+            background: linear-gradient(135deg, rgba(42, 28, 14, 0.94), rgba(22, 15, 8, 0.96));
+            border: 2px solid #d9a959;
+            border-radius: 16px;
+            padding: 14px 24px;
+            max-width: 90%;
+            width: 480px;
+            text-align: center;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 20;
+        }
+
+        #story-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        #story-title {
+            font-size: 14px;
+            font-weight: 900;
+            color: #fbbf24;
+            margin-bottom: 4px;
+        }
+
+        #story-text {
+            font-size: 15px;
+            line-height: 1.5;
+            color: #fef3c7;
+        }
+
+        /* شاشات البداية والنهاية */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(48, 34, 16, 0.82), rgba(14, 10, 6, 0.95));
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 24px;
+            z-index: 30;
+            transition: opacity 0.4s ease;
+        }
+
+        .overlay-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .title-emoji {
+            font-size: 64px;
+            margin-bottom: 8px;
+            filter: drop-shadow(0 6px 14px rgba(0,0,0,0.6));
+            animation: floatAnim 2.8s ease-in-out infinite;
+        }
+
+        @keyframes floatAnim {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        h1 {
+            font-size: clamp(28px, 6vw, 48px);
+            font-weight: 900;
+            color: #fbbf24;
+            text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: clamp(14px, 3vw, 18px);
+            color: #fde68a;
+            max-width: 560px;
+            line-height: 1.7;
+            margin-bottom: 24px;
+        }
+
+        .controls-box {
+            background: rgba(0, 0, 0, 0.42);
+            border: 1px solid rgba(217, 169, 89, 0.35);
+            border-radius: 14px;
+            padding: 14px 22px;
+            margin-bottom: 26px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 16px;
+            font-size: 14px;
+            color: #f3e8d2;
+        }
+
+        .control-item span {
+            color: #fbbf24;
+            font-weight: 700;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #d97706, #b45309);
+            color: #fff;
+            border: 2px solid #fcd34d;
+            border-radius: 14px;
+            padding: 14px 40px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 20px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(217, 119, 6, 0.45);
+            transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 12px 30px rgba(217, 119, 6, 0.6);
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fef3c7;
+            border: 1px solid rgba(252, 211, 77, 0.5);
+            border-radius: 12px;
+            padding: 12px 28px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: background 0.15s;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 26px;
+            width: 100%;
+            max-width: 440px;
+        }
+
+        .summary-card {
+            background: rgba(0, 0, 0, 0.48);
+            border: 1px solid rgba(217, 169, 89, 0.35);
+            border-radius: 12px;
+            padding: 12px 8px;
+        }
+
+        .summary-val {
+            font-size: 24px;
+            font-weight: 900;
+            color: #fbbf24;
+        }
+
+        .summary-label {
+            font-size: 12px;
+            color: #e5d5b7;
+        }
+
+        /* تحكم اللمس للموبايل */
+        #mobile-controls {
+            position: absolute;
+            bottom: 18px;
+            left: 18px;
+            right: 18px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        @media (pointer: coarse), (max-width: 768px) {
+            #mobile-controls {
+                display: flex;
+            }
+            .hud-panel {
+                min-width: 165px;
+                padding: 8px 10px;
+            }
+            .stat-row {
+                font-size: 11px;
+            }
+            .stat-label {
+                width: 46px;
+            }
+        }
+
+        #joystick-zone {
+            width: 120px;
+            height: 120px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(252, 211, 77, 0.35);
+            border-radius: 50%;
+            position: relative;
+            pointer-events: auto;
+            backdrop-filter: blur(4px);
+        }
+
+        #joystick-knob {
+            width: 50px;
+            height: 50px;
+            background: radial-gradient(circle, #fbbf24, #b45309);
+            border: 2px solid #fef3c7;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        #attack-btn {
+            width: 84px;
+            height: 84px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ef4444, #991b1b);
+            border: 3px solid #fca5a5;
+            color: #fff;
+            font-family: 'Cairo', sans-serif;
+            font-size: 15px;
+            font-weight: 900;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto;
+            box-shadow: 0 6px 20px rgba(220, 38, 38, 0.5);
+        }
+
+        #attack-btn:active {
+            transform: scale(0.92);
+        }
+
+        /* مؤشر الاختباء بين الأشجار */
+        #stealth-indicator {
+            position: absolute;
+            top: 130px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(22, 101, 52, 0.85);
+            border: 1px solid #86efac;
+            color: #dcfce7;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            opacity: 0;
+            transition: opacity 0.25s;
+            pointer-events: none;
+            z-index: 12;
+        }
+
+        #stealth-indicator.active {
+            opacity: 1;
+        }
+
+        /* الخريطة المصغرة (Mini-map) */
+        #minimap-container {
+            position: absolute;
+            bottom: 14px;
+            right: 14px;
+            width: 146px;
+            height: 146px;
+            background: rgba(24, 17, 10, 0.85);
+            border: 2px solid rgba(217, 169, 89, 0.65);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+            z-index: 12;
+            pointer-events: none;
+        }
+
+        #minimap {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        @media (pointer: coarse), (max-width: 768px) {
+            #minimap-container {
+                top: 128px;
+                right: 12px;
+                bottom: auto;
+                width: 104px;
+                height: 104px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- الخريطة المصغرة -->
+        <div id="minimap-container">
+            <canvas id="minimap" width="146" height="146"></canvas>
+        </div>
+
+        <!-- واجهة المعلومات العلوية -->
+        <div id="hud">
+            <div class="hud-panel">
+                <div class="stat-row">
+                    <span class="stat-label">❤️ الصحة</span>
+                    <div class="bar-bg"><div id="hp-bar" class="bar-fill"></div></div>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">🍖 الجوع</span>
+                    <div class="bar-bg"><div id="hunger-bar" class="bar-fill"></div></div>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">⚡ الطاقة</span>
+                    <div class="bar-bg"><div id="stamina-bar" class="bar-fill"></div></div>
+                </div>
+                <div class="stat-row">
+                    <span class="stat-label">👑 السيطرة</span>
+                    <div class="bar-bg"><div id="xp-bar" class="bar-fill"></div></div>
+                </div>
+            </div>
+
+            <div class="hud-badges">
+                <div class="badge">⭐ المستوى: <span id="level-val">1</span></div>
+                <div class="badge">🐺 القطيع: <span id="pack-val">1</span>/<span id="pack-max-val">1</span></div>
+                <div class="badge">🦁 الأسود المهزومة: <span id="lions-val">0</span>/2</div>
+                <button id="mute-btn" class="icon-btn" title="كتم/تشغيل الصوت">🔊</button>
+            </div>
+        </div>
+
+        <div id="stealth-indicator">🌿 مختبئ بين الأشجار (صعب اكتشافك)</div>
+
+        <!-- رسائل القصة -->
+        <div id="story-toast">
+            <div id="story-title">بداية الرحلة</div>
+            <div id="story-text">أنت ضبع شاب وحيد في السافانا...</div>
+        </div>
+
+        <!-- أزرار اللمس للموبايل -->
+        <div id="mobile-controls">
+            <div id="joystick-zone">
+                <div id="joystick-knob"></div>
+            </div>
+            <button id="attack-btn">
+                <span>💥</span>
+                <span>عضة / اندفاع</span>
+            </button>
+        </div>
+
+        <!-- شاشة البداية -->
+        <div id="start-screen" class="overlay-screen">
+            <div class="title-emoji">🐺</div>
+            <h1>حياة الضبع: ملك السافانا</h1>
+            <p class="subtitle">
+                ابدأ كضبع شاب وحيد في السافانا الأفريقية القاسية. ابحث عن بقايا الطعام وصطد الأرانب، واهرب من الأسود المفترسة... ومع كل ترقية ستبني قطيعك الخاص لتتحدى الأسود وتسيطر على الغابة!
+            </p>
+            <div class="controls-box">
+                <div class="control-item"><span>الحركة:</span> الأسهم / WASD (Shift للجري السريع)</div>
+                <div class="control-item"><span>العضة / التحالف:</span> Space / E / نقر بالماوس</div>
+                <div class="control-item"><span>الاختباء:</span> تحت أشجار الأكاسيا</div>
+            </div>
+            <button id="start-btn" class="btn-primary">ابدأ الرحلة</button>
+        </div>
+
+        <!-- شاشة الخسارة -->
+        <div id="gameover-screen" class="overlay-screen hidden">
+            <div class="title-emoji">💀</div>
+            <h1>انتهت رحلتك في السافانا</h1>
+            <p class="subtitle">السافانا لا ترحم، لكن كل محاولة تجعلك أذكى وأقوى!</p>
+            <div class="stats-summary">
+                <div class="summary-card">
+                    <div id="go-time" class="summary-val">0:00</div>
+                    <div class="summary-label">وقت البقاء</div>
+                </div>
+                <div class="summary-card">
+                    <div id="go-kills" class="summary-val">0</div>
+                    <div class="summary-label">الفرائس المصطادة</div>
+                </div>
+                <div class="summary-card">
+                    <div id="go-pack" class="summary-val">1</div>
+                    <div class="summary-label">حجم القطيع</div>
+                </div>
+            </div>
+            <button id="restart-btn" class="btn-primary">حاول مرة أخرى</button>
+        </div>
+
+        <!-- شاشة الفوز والسيطرة -->
+        <div id="victory-screen" class="overlay-screen hidden">
+            <div class="title-emoji">👑</div>
+            <h1>سيطرت على السافانا!</h1>
+            <p class="subtitle">
+                بفضل ذكائك وقوة قطيعك المتكامل، تمكنت من هزيمة الأسود وفرض سيطرتك على السافانا بالكامل!
+            </p>
+            <div class="stats-summary">
+                <div class="summary-card">
+                    <div id="vic-time" class="summary-val">0:00</div>
+                    <div class="summary-label">وقت البقاء</div>
+                </div>
+                <div class="summary-card">
+                    <div id="vic-kills" class="summary-val">0</div>
+                    <div class="summary-label">الفرائس المصطادة</div>
+                </div>
+                <div class="summary-card">
+                    <div id="vic-pack" class="summary-val">6</div>
+                    <div class="summary-label">حجم القطيع</div>
+                </div>
+            </div>
+            <button id="continue-btn" class="btn-primary">استمر في اللعب اللانهائي</button>
+            <button id="vic-restart-btn" class="btn-secondary">ابدأ رحلة جديدة</button>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. نظام الصوت الاصطناعي (Web Audio API)
+           ========================================================= */
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+            playBite() {
+                if (this.muted || !this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(190, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(55, this.ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.12);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.12);
+            }
+            playDash() {
+     
